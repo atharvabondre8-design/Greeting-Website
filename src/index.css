@@ -1,0 +1,152 @@
+@import "tailwindcss";
+
+:root {
+  --cel-text: #fff1f2;
+  --cel-muted: #fecdd3;
+  --cel-accent: #fbbf24;
+  --cel-accent-2: #fb7185;
+  --cel-btn-from: #e11d48;
+  --cel-btn-to: #f59e0b;
+  --cel-btn-text: #ffffff;
+  --cel-btn-radius: 9999px;
+  --cel-card-bg: rgba(255, 240, 245, 0.08);
+  --cel-card-border: rgba(253, 164, 175, 0.25);
+  --cel-card-radius: 20px;
+  --cel-font-display: 'Great Vibes', 'Dancing Script', cursive;
+  --cel-font-serif: 'Playfair Display', Georgia, serif;
+  --cel-font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+}
+
+@layer utilities {
+  .font-cursive {
+    font-family: var(--cel-font-display), 'Great Vibes', cursive;
+  }
+  .font-handwriting {
+    font-family: 'Alex Brush', 'Dancing Script', cursive;
+  }
+  .font-serif-romantic {
+    font-family: var(--cel-font-serif), 'Playfair Display', Georgia, serif;
+  }
+  .font-sans-modern {
+    font-family: var(--cel-font-body), 'Plus Jakarta Sans', system-ui, sans-serif;
+  }
+}
+
+.cel-surface {
+  background: var(--cel-card-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--cel-card-border);
+  border-radius: var(--cel-card-radius);
+  box-shadow: 0 10px 34px 0 rgba(15, 10, 20, 0.16);
+}
+
+/* Preserve existing class names so all components inherit dynamic theme tokens */
+.glass-card {
+  background: var(--cel-card-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--cel-card-border);
+  border-radius: var(--cel-card-radius);
+  box-shadow: 0 8px 32px 0 rgba(15, 10, 24, 0.2);
+}
+
+.glass-card-hover {
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s ease, border-color 0.35s ease;
+}
+.glass-card-hover:hover {
+  border-color: var(--cel-accent);
+  transform: translateY(-4px);
+  box-shadow: 0 14px 40px 0 rgba(15, 10, 24, 0.28);
+}
+
+.glass-modal {
+  background: rgba(18, 10, 24, 0.92);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 210, 220, 0.22);
+}
+
+.cel-btn-primary {
+  background: linear-gradient(135deg, var(--cel-btn-from), var(--cel-btn-to));
+  color: var(--cel-btn-text);
+  border-radius: var(--cel-btn-radius);
+}
+
+.cel-accent-text {
+  color: var(--cel-accent);
+}
+
+.cel-muted-text {
+  color: var(--cel-muted);
+}
+
+/* Heart Beat Animation */
+@keyframes heartBeat {
+  0%, 100% {
+    transform: scale(1);
+  }
+  14% {
+    transform: scale(1.15);
+  }
+  28% {
+    transform: scale(1);
+  }
+  42% {
+    transform: scale(1.15);
+  }
+  70% {
+    transform: scale(1);
+  }
+}
+
+.animate-heart-beat {
+  animation: heartBeat 1.8s infinite ease-in-out;
+}
+
+@keyframes spinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-spin-slow {
+  animation: spinSlow 9s linear infinite;
+}
+
+/* Background Shimmer Gradient */
+@keyframes romanticGradient {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.bg-romantic-gradient {
+  background-size: 200% 200%;
+  animation: romanticGradient 20s ease infinite;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #140812;
+}
+::-webkit-scrollbar-thumb {
+  background: #881337;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #e11d48;
+}

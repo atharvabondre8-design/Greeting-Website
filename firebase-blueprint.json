@@ -1,0 +1,193 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile isolated per authenticated user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "SavedTheme": {
+      "title": "SavedTheme",
+      "description": "A user-created or imported celebration theme configuration stored under their account.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "config": {
+          "type": "object",
+          "description": "Validated theme palette, typography, background, card, and particle settings."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "name", "config", "createdAt", "updatedAt"]
+    },
+    "CelebrationDraft": {
+      "title": "CelebrationDraft",
+      "description": "Private working draft of a celebration website owned by a user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "occasionType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "isPublished": {
+          "type": "boolean"
+        },
+        "publishedId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "draftData": {
+          "type": "object",
+          "description": "Complete celebration configuration including settings, theme, sections, content, and music."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "occasionType",
+        "isPublished",
+        "publishedId",
+        "draftData",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublishedCelebration": {
+      "title": "PublishedCelebration",
+      "description": "Publicly readable published snapshot of a celebration website.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "occasionType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "publishedData": {
+          "type": "object",
+          "description": "Publicly visible published snapshot of settings, theme, sections, content, and music."
+        },
+        "publishedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "occasionType",
+        "publishedData",
+        "publishedAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/private/profile": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account metadata isolated to the owner."
+    },
+    "/users/{userId}/themes/{themeId}": {
+      "schema": { "$ref": "#/entities/SavedTheme" },
+      "description": "Custom or imported celebration themes saved by a user."
+    },
+    "/celebrations/{celebrationId}": {
+      "schema": { "$ref": "#/entities/CelebrationDraft" },
+      "description": "Owner-only celebration website workspace and unpublished drafts."
+    },
+    "/publishedCelebrations/{celebrationId}": {
+      "schema": { "$ref": "#/entities/PublishedCelebration" },
+      "description": "Publicly readable published celebration website snapshots."
+    }
+  }
+}

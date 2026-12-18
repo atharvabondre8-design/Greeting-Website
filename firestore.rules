@@ -1,0 +1,272 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // Global Security Primitives
+    // =========================================================================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // =========================================================================
+    // Validation Blueprints
+    // =========================================================================
+    function isValidUserProfile(data) {
+      return data is map
+        && data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedTheme(data) {
+      return data is map
+        && data.keys().hasAll(['id', 'ownerId', 'name', 'config', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'name', 'config', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.config is map
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCelebrationPayload(payload) {
+      return payload is map
+        && payload.keys().hasAll([
+          'settings',
+          'theme',
+          'sections',
+          'timeline',
+          'gallery',
+          'reasons',
+          'memories',
+          'dreams',
+          'customSections',
+          'music'
+        ])
+        && payload.keys().hasOnly([
+          'settings',
+          'theme',
+          'sections',
+          'timeline',
+          'gallery',
+          'reasons',
+          'memories',
+          'dreams',
+          'customSections',
+          'music'
+        ])
+        && payload.settings is map
+        && payload.theme is map
+        && payload.music is map
+        && payload.sections is list && payload.sections.size() <= 30
+        && payload.timeline is list && payload.timeline.size() <= 50
+        && payload.gallery is list && payload.gallery.size() <= 100
+        && payload.reasons is list && payload.reasons.size() <= 100
+        && payload.memories is list && payload.memories.size() <= 100
+        && payload.dreams is list && payload.dreams.size() <= 50
+        && payload.customSections is list && payload.customSections.size() <= 20;
+    }
+
+    function isValidCelebrationDraft(data) {
+      return data is map
+        && data.keys().hasAll([
+          'id',
+          'ownerId',
+          'title',
+          'occasionType',
+          'isPublished',
+          'publishedId',
+          'draftData',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'title',
+          'occasionType',
+          'isPublished',
+          'publishedId',
+          'draftData',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.occasionType is string && data.occasionType.size() >= 1 && data.occasionType.size() <= 64
+        && data.isPublished is bool
+        && isValidId(data.publishedId)
+        && isValidCelebrationPayload(data.draftData)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublishedCelebration(data) {
+      return data is map
+        && data.keys().hasAll([
+          'id',
+          'ownerId',
+          'title',
+          'occasionType',
+          'publishedData',
+          'publishedAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'title',
+          'occasionType',
+          'publishedData',
+          'publishedAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.occasionType is string && data.occasionType.size() >= 1 && data.occasionType.size() <= 64
+        && isValidCelebrationPayload(data.publishedData)
+        && data.publishedAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // User Private Profile & Saved Themes
+    // =========================================================================
+    match /users/{userId}/private/profile {
+      allow get: if isVerified() && isValidId(userId) && request.auth.uid == userId;
+      allow create: if isVerified()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    match /users/{userId}/themes/{themeId} {
+      allow get: if isVerified() && isValidId(userId) && isValidId(themeId) && request.auth.uid == userId;
+      allow list: if isVerified() && isValidId(userId) && request.auth.uid == userId;
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isValidId(themeId)
+        && request.auth.uid == userId
+        && isValidSavedTheme(incoming())
+        && incoming().id == themeId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isValidId(themeId)
+        && request.auth.uid == userId
+        && isValidSavedTheme(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'config', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(userId) && isValidId(themeId) && request.auth.uid == userId;
+    }
+
+    // =========================================================================
+    // Owner-Only Celebration Drafts & Workspace
+    // =========================================================================
+    match /celebrations/{celebrationId} {
+      allow get: if isVerified() && isValidId(celebrationId) && existing().ownerId == request.auth.uid;
+      allow list: if isVerified() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(celebrationId)
+        && isValidCelebrationDraft(incoming())
+        && incoming().id == celebrationId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(celebrationId)
+        && isValidCelebrationDraft(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'occasionType',
+          'isPublished',
+          'publishedId',
+          'draftData',
+          'updatedAt'
+        ]);
+      allow delete: if isVerified() && isValidId(celebrationId) && existing().ownerId == request.auth.uid;
+    }
+
+    // =========================================================================
+    // Publicly Readable Published Celebrations
+    // =========================================================================
+    match /publishedCelebrations/{celebrationId} {
+      allow get: if isValidId(celebrationId);
+      allow list: if isVerified() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(celebrationId)
+        && isValidPublishedCelebration(incoming())
+        && incoming().id == celebrationId
+        && incoming().publishedAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/celebrations/$(celebrationId))
+        && get(/databases/$(database)/documents/celebrations/$(celebrationId)).data.ownerId == request.auth.uid;
+      allow update: if isVerified()
+        && isValidId(celebrationId)
+        && isValidPublishedCelebration(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().publishedAt == existing().publishedAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'occasionType',
+          'publishedData',
+          'updatedAt'
+        ]);
+      allow delete: if isVerified() && isValidId(celebrationId) && existing().ownerId == request.auth.uid;
+    }
+  }
+}
